@@ -1,5 +1,7 @@
 #include "my_application.h"
 
+#include <cstring>
+
 #include <flutter_linux/flutter_linux.h>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -7,13 +9,43 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+
+  FlMethodChannel* region_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+static void set_input_region(GtkWindow* window, int x, int y, int width, int height) {
+  g_message("region: %d %d %d %d", x, y, width, height);
+  cairo_rectangle_int_t rect = {x, y, width, height};
+  cairo_region_t* region = cairo_region_create_rectangle(&rect);
+  gtk_widget_input_shape_combine_region(GTK_WIDGET(window), region);
+  cairo_region_destroy(region); 
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
-  gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  GtkWidget* window = gtk_widget_get_toplevel(GTK_WIDGET(view));
+  gtk_widget_show(window);
+  set_input_region(GTK_WINDOW(window), 0, 0, 300, 300);
+}
+
+
+static void region_method_cb(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
+  if (strcmp(fl_method_call_get_name(call), "setRegion") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+
+  FlValue* args = fl_method_call_get_args(call);
+  auto read = [args](const char* key) {
+    return static_cast<int>(
+      fl_value_get_float(fl_value_lookup_string(args, key))
+    );
+  };
+
+  set_input_region(GTK_WINDOW(user_data), read("x"), read("y"), read("width"), read("height"));
+  fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
 // Implements GApplication::activate.
@@ -28,7 +60,12 @@ static void my_application_activate(GApplication* application) {
   if (visual != nullptr && gdk_screen_is_composited(rgba_screen)) {
     gtk_widget_set_visual(GTK_WIDGET(window), visual);
   }
+
+  gtk_widget_set_app_paintable(GTK_WIDGET(window), TRUE);
+
   gtk_window_set_keep_above(window, TRUE);
+
+  gtk_window_set_decorated(window, FALSE);
 
   gtk_window_set_type_hint(window, GDK_WINDOW_TYPE_HINT_DOCK);
 
@@ -70,6 +107,15 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->region_channel = fl_method_channel_new(
+    fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+    "snow/region", FL_METHOD_CODEC(codec)
+  );
+  fl_method_channel_set_method_call_handler(
+    self->region_channel, region_method_cb, window, nullptr
+  );
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -117,6 +163,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->region_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

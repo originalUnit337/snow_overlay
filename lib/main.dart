@@ -11,21 +11,21 @@ void main() {
     ),
   );
 
-  WidgetsBinding.instance.addPostFrameCallback((_) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    final window = WindowManager.instance.getCurrent();
-    if (window == null) {
-      debugPrint('No window found!');
-      return;
-    }
-    window.setFrameless(true);
-    window.hasShadow = false;
-    window.backgroundColor = const Color(0x00000000).toNative();
-    // window.maximize();
-    window.isAlwaysOnTop = true;
-    window.setIgnoreMouseEvents(true, false);
-    window.show();
-  });
+  // WidgetsBinding.instance.addPostFrameCallback((_) async {
+  //   await Future.delayed(const Duration(milliseconds: 500));
+  //   final window = WindowManager.instance.getCurrent();
+  //   if (window == null) {
+  //     debugPrint('No window found!');
+  //     return;
+  //   }
+  //   window.setFrameless(true);
+  //   window.hasShadow = false;
+  //   window.backgroundColor = const Color(0x00000000).toNative();
+  //   // window.maximize();
+  //   window.isAlwaysOnTop = true;
+  //   // window.setIgnoreMouseEvents(true, false);
+  //   window.show();
+  // });
 }
 
 class MainApp extends StatelessWidget {

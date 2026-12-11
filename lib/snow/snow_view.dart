@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:snow_overlay/config/snow_settings.dart';
 import 'package:snow_overlay/snow/snow_painter.dart';
@@ -27,14 +26,7 @@ class _SnowViewState extends State<SnowView>
   );
 
   late final _field = SnowField(
-    settings: SnowSettings(
-      x: 1,
-      y: 1,
-      phase: 1,
-      depth: 1,
-      dtMultiplier: 1,
-      count: 200,
-    ),
+    settings: snowSettings,
   );
   late final Ticker _ticker;
   Duration _last = .zero;
@@ -67,16 +59,45 @@ class _SnowViewState extends State<SnowView>
     return Stack(
       children: [
         SizedBox.expand(child: CustomPaint(painter: SnowPainter(_field))),
-        SizedBox(
-          width: 200,
-          height: 100,
-          child: Slider(
-            value: 0,
-            onChanged: (double value) {
-              setState(() {
-                snowSettings.x = value;
-              });
-            },
+        Align(
+          alignment: .topLeft,
+          child: SizedBox(
+            width: 300,
+            height: 300,
+            child: ColoredBox(
+              color: Colors.black45,
+              child: Column(
+                children: [
+                  Slider(
+                    value: snowSettings.dtMultiplier,
+                    max: 10,
+                    onChanged: (double value) {
+                      setState(() {
+                        snowSettings.dtMultiplier = value;
+                      });
+                    },
+                  ),
+                  Slider(
+                    value: snowSettings.x,
+                    max: 10,
+                    onChanged: (double value) {
+                      setState(() {
+                        snowSettings.x = value;
+                      });
+                    },
+                  ),
+                  Slider(
+                    value: snowSettings.y,
+                    max: 10,
+                    onChanged: (double value) {
+                      setState(() {
+                        snowSettings.y = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ],

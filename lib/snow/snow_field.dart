@@ -26,9 +26,9 @@ class SnowField extends ChangeNotifier {
     }
     // wind = _random.nextDouble() * 40 -20;
     for (final flake in flakes) {
-      flake.y += flake.speed * dt;
-      flake.x = (flake.x + wind * flake.depth * dt) % size.width;
-      flake.phase += dt;
+      flake.y += flake.speed * dt * settings.y;
+      flake.x = (flake.x + wind * flake.depth * dt * settings.x) % size.width;
+      flake.phase += dt * settings.dtMultiplier;
 
       if (flake.y > size.height) {
         flake.y = -flake.radius;
