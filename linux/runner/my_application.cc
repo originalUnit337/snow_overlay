@@ -27,7 +27,8 @@ static void set_input_region(GtkWindow* window, int x, int y, int width, int hei
 static void first_frame_cb(MyApplication* self, FlView* view) {
   GtkWidget* window = gtk_widget_get_toplevel(GTK_WIDGET(view));
   gtk_widget_show(window);
-  set_input_region(GTK_WINDOW(window), 0, 0, 300, 300);
+  // set_input_region(GTK_WINDOW(window), 0, 0, 300, 300);
+  set_input_region(GTK_WINDOW(window), 0, 0, 0, 0);
 }
 
 

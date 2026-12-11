@@ -1,3 +1,6 @@
 # snow_overlay
 
-A new Flutter project.
+X-mas snowfall overlay
+
+# Known issues:
+- checkbox doesn't change when toggle/untoggle settings panel from taskbar (panel)

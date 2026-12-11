@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:snow_overlay/config/snow_settings.dart';
 import 'package:snow_overlay/snow/snow_painter.dart';
+import 'package:tray_manager/tray_manager.dart';
 
 import 'snow_field.dart';
 
@@ -25,11 +27,24 @@ class _SnowViewState extends State<SnowView>
     count: 200,
   );
 
-  late final _field = SnowField(
-    settings: snowSettings,
-  );
+  static const _regionChannel = MethodChannel('snow/region');
+  Future<void> _setRegion(Rect rect) {
+    return _regionChannel.invokeMethod('setRegion', {
+      'x': rect.left,
+      'y': rect.top,
+      'width': rect.width,
+      'height': rect.height,
+    });
+  }
+
+  late final _field = SnowField(settings: snowSettings);
   late final Ticker _ticker;
   Duration _last = .zero;
+
+  late final TrayIcon _trayIcon;
+  late final Menu _menu;
+
+  bool show = false;
 
   @override
   void initState() {
@@ -37,6 +52,32 @@ class _SnowViewState extends State<SnowView>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ticker = createTicker(_onTick)..start();
     });
+
+    _trayIcon = TrayIcon.create()!;
+    _trayIcon.icon = ImageAsset.fromAsset('assets/icon_flutter.png');
+    _menu = Menu.create()!;
+    final exitAppItem = MenuItem.createWithLabelAndType('Exit', .normal)!;
+    exitAppItem.addListener((event) {
+      ServicesBinding.instance.exitApplication(.cancelable);
+    });
+    final showAppItem = MenuItem.createWithLabelAndType(
+      'Show settings',
+      .checkbox,
+    )!;
+    showAppItem.addListener((event) async {
+      setState(() {
+        show = !show;
+      });
+      showAppItem.state = showAppItem.state == .checked
+          ? MenuItemState.unchecked
+          : MenuItemState.checked;
+      await _setRegion(Rect.fromLTWH(0, 0, 300, 300));
+    });
+    _menu.addItem(showAppItem);
+    _menu.addItem(exitAppItem);
+    _trayIcon.setContextMenu(_menu);
+    _trayIcon.setContextMenuTrigger(.rightClicked);
+    _trayIcon.setVisible(true);
   }
 
   void _onTick(Duration elapsed) {
@@ -51,6 +92,8 @@ class _SnowViewState extends State<SnowView>
   void dispose() {
     _ticker.dispose();
     _field.dispose();
+    _menu.dispose();
+    _trayIcon.dispose();
     super.dispose();
   }
 
@@ -64,40 +107,42 @@ class _SnowViewState extends State<SnowView>
           child: SizedBox(
             width: 300,
             height: 300,
-            child: ColoredBox(
-              color: Colors.black45,
-              child: Column(
-                children: [
-                  Slider(
-                    value: snowSettings.dtMultiplier,
-                    max: 10,
-                    onChanged: (double value) {
-                      setState(() {
-                        snowSettings.dtMultiplier = value;
-                      });
-                    },
-                  ),
-                  Slider(
-                    value: snowSettings.x,
-                    max: 10,
-                    onChanged: (double value) {
-                      setState(() {
-                        snowSettings.x = value;
-                      });
-                    },
-                  ),
-                  Slider(
-                    value: snowSettings.y,
-                    max: 10,
-                    onChanged: (double value) {
-                      setState(() {
-                        snowSettings.y = value;
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
+            child: show
+                ? ColoredBox(
+                    color: Colors.black45,
+                    child: Column(
+                      children: [
+                        Slider(
+                          value: snowSettings.dtMultiplier,
+                          max: 10,
+                          onChanged: (double value) {
+                            setState(() {
+                              snowSettings.dtMultiplier = value;
+                            });
+                          },
+                        ),
+                        Slider(
+                          value: snowSettings.x,
+                          max: 10,
+                          onChanged: (double value) {
+                            setState(() {
+                              snowSettings.x = value;
+                            });
+                          },
+                        ),
+                        Slider(
+                          value: snowSettings.y,
+                          max: 10,
+                          onChanged: (double value) {
+                            setState(() {
+                              snowSettings.y = value;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  )
+                : SizedBox(),
           ),
         ),
       ],
